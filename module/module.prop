@@ -4,3 +4,4 @@ version=v1.0
 versionCode=1
 author=AndrewChqng
 description=Removes SYSTEM_CAMERA restriction from CameraHWConfiguration.config on OnePlus 12 (waffle/lanai) so third-party apps can access telephoto (ID 4) and full logical multi-camera (ID 5).
+updateJson=https://raw.githubusercontent.com/AndrewChqng/oneplus12-system-camera-mod/main/update.json
