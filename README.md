@@ -55,10 +55,24 @@ Run `su -c "dumpsys media.camera"` and confirm:
 
 ---
 
-## 2. 50MP / Full-Resolution Research & Solutions
+## 2. 50MP / Full-Resolution Mode (KernelSU + LSPosed)
 
-See [`docs/50mp-research.md`](docs/50mp-research.md) for the full binary & framework analysis, including:
-- Why `OpenUltraHighResForXts = true` does not expose `ULTRA_HIGH_RESOLUTION_SENSOR` on OxygenOS/ColorOS.
-- How `camera.qcom.so` and `com.qti.chi.override.so` (`FillMetadataByMaxOperation`) strip `*MaximumResolution` tags.
-- How stock `OplusCamera` actually captures 50MP (`Mode[14] = 0x8001` QCFA + `com.oplus.ultra.resolution.mode`).
-- Three concrete implementation paths (Hybrid KernelSU + LSPosed module, HAL `.so` binary patch, and GCam session/upscale workarounds).
+Verified working on **ColorOS 17** with **Open Camera** (`net.sourceforge.opencamera`), producing native **`8192×6144` (50.33 MP)** JPEGs from lens ID `2`.
+
+### How It Works
+- **KernelSU (`module/post-fs-data.sh` & `module/service.sh`):**
+  - Patches `/odm/etc/camera/CameraHWConfiguration.config` to add target packages to `EngineerMode` (`[PackageName Group]`) and `[OtherCamSensorSettingMap]` (`8192×6144`, `8000×6000`, `9248×6944`, `6560×4928` → `opMode 0x0`, sensor setting `0`).
+  - Uses `resetprop` at boot to allowlist target packages in `ro.camera.privileged.3rdpartyApp`, `vendor.camera.aux.packagelist`, and `persist.vendor.camera.privapp.list`.
+- **LSPosed (`lsposed/`, package `com.andrewchqng.op12camera50mp`):**
+  - Bypasses `OplusCameraManager.isPrivilegedApp` in Java.
+  - Injects full-res sizes into `StreamConfigurationMap` for physical cameras `1` (`6560×4928`), `2` (`8192×6144`), `3` (`8000×6000`), and `4` (`9248×6944`).
+  - Transparently bridges `> 4640px` `JPEG` `ImageReader`s through `YUV_420_888` (`fmt=35`) under `operatingMode = 0` with `com.oplus.ultra.resolution.mode = 1`, converting the captured `YUV_420_888` frame back to JPEG inside the app's own `ImageReader`.
+
+### Build & Enable LSPosed Module
+```bash
+./lsposed/build_apk.sh
+adb install -r lsposed/op12-camera-50mp-lsposed.apk
+```
+Enable **OP12 50MP Camera** in LSPosed / Vector and scope it to **`net.sourceforge.opencamera`**.
+
+See [`docs/50mp-research.md`](docs/50mp-research.md) for the full reverse-engineering notes and test findings.

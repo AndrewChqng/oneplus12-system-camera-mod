@@ -1,3 +1,6 @@
 *.zip
 module/CameraHWConfiguration.config
 module/CameraHWConfiguration.config.tmp
+lsposed/build/
+lsposed/debug.keystore
+lsposed/*.apk

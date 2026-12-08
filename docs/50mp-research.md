@@ -79,3 +79,29 @@ Directly patch `com.qti.chi.override.so` and `camera.qcom.so` and bind-mount the
 
 - **GCam (AGC / LMC / BSG) Upscale / Super-Res:** Uses multi-frame RAW merging + upscaling to output 50MP-sized images from `12.6 MP` binned frames without needing `0x8001`.
 - **GCam Custom Session Mode:** Builds that allow setting a custom `Session ID` (`0x8001` / `32769`) + vendor session tags can target physical IDs `2`/`3`/`4` directly once paired with the KernelSU privileged-app property allowlist.
+
+---
+
+## 4. Verified Working Implementation (ColorOS 17)
+
+Live testing on ColorOS 17 (`10.116.141.65`) with **Open Camera** (`net.sourceforge.opencamera`) established the following:
+
+1. **Why `0x8001` Failed for Third-Party Clients:**
+   - Setting `com.oplus.is.sdk.camera.package = 1` triggered OPlus CameraUnit SDK signature authentication in `libcsextimpl.so` (`afterEndConfigure:600: uses cameraUnit but authentication fails`).
+   - Using `operatingMode = 0x8001` without CameraUnit authentication failed in `endConfigureLocked:951` with `Function not implemented (-38)` (`-ENOSYS`), for both `JPEG` (`0x21`) and `YUV_420_888` (`0x23`) streams.
+   - Dumping stock `com.oplus.camera` in Hi-Res mode via `dumpsys media.camera` confirmed that `0x8001` never uses `JPEG` streams at all—only `YUV_420_888` (`0x23`), `RAW_SENSOR` (`0x20`), and `RAW10` (`0x25`).
+
+2. **Why `opMode = 0` + `JPEG` Fell Back to `1920×1440`:**
+   - Under `operatingMode = 0` (`SESSION_REGULAR`), `configureStreamsChecked` succeeded (`ret=true`) for `8192×6144 JPEG`, but the HAL encoded the `1920×1440` preview buffer instead of switching the sensor to full-res QCFA.
+
+3. **What Worked (`8192×6144` / 50.33 MP Output):**
+   - **KernelSU (`module/post-fs-data.sh` & `module/service.sh`):**
+     - Kept `SystemCamera = com.oplus.camera` intact while patching `[OemRequestAvailableCapabilities]` (`SystemCamera = 0; 0; 0; 0; 0; 0;`).
+     - Added `;net.sourceforge.opencamera` to `EngineerMode` (`[PackageName Group]`) and added `[OtherCamSensorSettingMap]` entries (`8192; 6144`, `8000; 6000`, `9248; 6944`, `6560; 4928` → `0x0; 0`).
+     - Allowlisted `net.sourceforge.opencamera` via `resetprop` in `ro.camera.privileged.3rdpartyApp`, `vendor.camera.aux.packagelist`, and `persist.vendor.camera.privapp.list`.
+   - **LSPosed (`lsposed/.../Camera50MPHook.java`):**
+     - Kept `operatingMode = 0` (`SESSION_REGULAR`) and injected `com.oplus.ultra.resolution.mode = 1` on capture requests.
+     - Transparently hooked `ImageReader.newInstance` (`> 4640px` `JPEG` → `YUV_420_888`) and `acquireLatestImage`/`acquireNextImage` + `SurfaceImage`/`SurfacePlane` to convert the `8192×6144` `YUV_420_888` frame to JPEG in-place, so Open Camera saves `8192×6144` (`10.3 MB`) natively with EXIF/GPS metadata.
+
+4. **Solution B Test Result (ColorOS 17):**
+   - Patching `camera.qcom.so` at `0x40c574` (`Skip adding SWRemosaic QCFA Capability - Special Sensor` → `Adding XCFA Capability with SWRemosaic`) and `com.qti.chi.override.so` at `0x32ee14` (`FillMetadataByMaxOperation` tag deletion) did not populate `ULTRA_HIGH_RESOLUTION_SENSOR` or `availableStreamConfigurationsMaximumResolution` (`0xd0014`) in `dumpsys media.camera`, because `0xd0014` is gated separately in `InitializeStaticMetadataPool` (`0x33e4e8` / `0x341690`).
