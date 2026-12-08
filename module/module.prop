@@ -1,0 +1,6 @@
+id=unlock-system-camera
+name=Unlock System Cameras (ID 4 & 5)
+version=v1.0
+versionCode=1
+author=AndrewChqng
+description=Removes SYSTEM_CAMERA restriction from CameraHWConfiguration.config on OnePlus 12 (waffle/lanai) so third-party apps can access telephoto (ID 4) and full logical multi-camera (ID 5).
