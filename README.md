@@ -75,4 +75,4 @@ adb install -r lsposed/op12-camera-50mp-lsposed.apk
 ```
 Enable **OP12 50MP Camera** in LSPosed / Vector and scope it to **`net.sourceforge.opencamera`**.
 
-See [`docs/50mp-research.md`](docs/50mp-research.md) for the full reverse-engineering notes and test findings.
+See [`docs/50mp-research.md`](docs/50mp-research.md) for the full reverse-engineering notes and test findings, and [`docs/learnings.md`](docs/learnings.md) for consolidated engineering learnings and pitfalls.
