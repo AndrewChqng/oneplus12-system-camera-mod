@@ -1,4 +1,4 @@
-# Engineering Learnings & Pitfalls (OnePlus 12 / ColorOS 16–17)
+# Engineering Learnings & Pitfalls (OnePlus 12 / OxygenOS 16 / ColorOS 17)
 
 Consolidated technical notes and gotchas discovered while building and testing the KernelSU system-camera unlock and LSPosed 50MP (`QCFA`) module on OnePlus 12 (`waffle` / `lanai`, Project `22825`).
 
@@ -11,9 +11,9 @@ Consolidated technical notes and gotchas discovered while building and testing t
 - **SELinux context on `/odm/etc/camera/`:** The bind-mounted `CameraHWConfiguration.config` must have `0644`, `0:0`, and `u:object_r:vendor_configs_file:s0` (`chcon`) so `vendor.camera-provider` can read it.
 - **Duplicate `SystemCamera =` keys in `CameraHWConfiguration.config`:**
   - `[PackageName Group]` has `SystemCamera = com.oplus.camera` (line `105`).
-  - `[OemRequestAvailableCapabilities]` has `SystemCamera =  0;  0;  0;  1;  0; 1;` (line `776` on ColorOS 16, line `781` on ColorOS 17).
+  - `[OemRequestAvailableCapabilities]` has `SystemCamera =  0;  0;  0;  1;  0; 1;` (line `776` on OxygenOS 16, line `781` on ColorOS 17).
   - Matching `SystemCamera =` broadly overwrites `com.oplus.camera` and breaks stock camera privileges; always match `SystemCamera[[:space:]]*=[[:space:]]*0;`.
-- **OTA resilience:** ColorOS 16 → 17 shifted lines in `CameraHWConfiguration.config` and shifted `camera.qcom.so` offsets by `-0x1010`. Generating the patched config dynamically from `/odm/etc/camera/CameraHWConfiguration.config` in `post-fs-data.sh` survives OTAs cleanly.
+- **OTA resilience:** OxygenOS 16 → ColorOS 17 shifted lines in `CameraHWConfiguration.config` and shifted `camera.qcom.so` offsets by `-0x1010`. Generating the patched config dynamically from `/odm/etc/camera/CameraHWConfiguration.config` in `post-fs-data.sh` survives OTAs cleanly.
 
 ---
 
