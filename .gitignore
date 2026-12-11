@@ -4,6 +4,3 @@ module/CameraHWConfiguration.config.tmp
 lsposed/build/
 lsposed/debug.keystore
 lsposed/*.apk
-lsposed-default-cam5/build/
-lsposed-default-cam5/debug.keystore
-lsposed-default-cam5/*.apk
