@@ -7,7 +7,7 @@ if [ -f "$DST" ]; then
     # Dynamically generate/refresh patched config from the active ROM's /odm file
     # if it hasn't been generated yet or if the stock file changed.
     cp -f "$DST" "$SRC.tmp"
-    sed -i -E 's/^([[:space:]]*SystemCamera[[:space:]]*=).*/\1  0;  0;  0;  0;  0; 0;/' "$SRC.tmp"
+    sed -i -E 's/^([[:space:]]*SystemCamera[[:space:]]*=[[:space:]]*)0;.*/\10;  0;  0;  0;  0; 0;/' "$SRC.tmp"
     mv -f "$SRC.tmp" "$SRC"
 
     chmod 0644 "$SRC"
